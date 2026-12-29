@@ -238,7 +238,8 @@ code { background: #48301f; color: #f2c78f; }
 .empty-documents > svg { color: #e3b77c; }
 .loading-overlay { background: #1b1613f0; color: #f1be86; }
 .error-banner { background: #46291f; border-color: #86543c; color: #ffd4b3; }
-.toast { background: #eec28f; color: #342616; border: 1px solid #ffe2b7; border-radius: 10px; box-shadow: 0 10px 40px #0004; }
+.toast { background: #eec28f; color: #342616; border: 1px solid #ffe2b7; border-radius: 10px; box-shadow: 0 10px 40px #0004; opacity: 1; transform: translateY(0); transition-property: opacity, transform; transition-duration: 180ms; transition-timing-function: cubic-bezier(.23, 1, .32, 1); }
+.toast { @starting-style { opacity: 0; transform: translateY(8px); } }
 .toast > button { color: #4b3320; }
 .modal-backdrop, .drawer-backdrop { background: #0e0a08b8; backdrop-filter: blur(7px); }
 .modal { background: radial-gradient(ellipse at top right, #60402c44, transparent 60%), #29201a; border-color: #8b5e3d; border-radius: 16px; box-shadow: 0 20px 90px #0007, 0 0 60px #cc874813; }
@@ -365,4 +366,4 @@ code { background: #48301f; color: #f2c78f; }
   .auth-form-side { max-width: 460px; justify-self: center; padding: 0; order: 3; } .auth-form-card { padding: 24px 23px; border-radius: 16px; } .auth-form-card h2 { font-size: 27px; } .auth-form-card > p { font-size: 12px; margin-bottom: 21px; } .auth-form-top { margin-bottom: 21px; } .auth-security { font-size: 10px; } .auth-input { height: 49px; } .retro-login.login-screen form > .primary.auth-submit { margin-top: 24px; }
   .auth-form-footer { font-size: 10px; line-height: 1.7; text-align: center; } .auth-mode .error-banner { width: calc(100% - 46px); margin: 5px auto 25px; } .auth-mode .toast { max-width: calc(100% - 30px); }
 }
-@media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } .toast { transform: none; transition: opacity 160ms ease !important; } .toast { @starting-style { opacity: 0; transform: none; } } }

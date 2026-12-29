@@ -18,7 +18,7 @@ from backend.app.documents import extract_document
 
 def configuration(tmp_path, live=False):
     return Settings(mode='live' if live else 'demo', data_dir=tmp_path, environment='development',
-        supabase_url='https://project.supabase.co', supabase_key='sb_publishable_test', gemini_key='test-gemini-secret',
+        supabase_url='https://project.supabase.co', supabase_key='sb_publishable_test', gemini_key='test-gemini-secret' if live else '',
         miro_token='test-miro-secret', miro_users={'user'}, miro_boards={'test-board'})
 
 @pytest.fixture
@@ -61,6 +61,40 @@ def test_full_workspace_workflow(client):
     assert source['id'] not in {s['id'] for s in removed['sources']}
     assert removed['chunkCount'] == chunks_before_delete - 1
     assert not removed['conversations']
+
+def test_local_demo_uses_gemini_for_chat_and_insights(tmp_path):
+    settings = configuration(tmp_path)
+    settings.gemini_key = 'test-gemini-secret'
+    prompts = []
+
+    def upstream(request):
+        prompt = json.loads(request.content)['contents'][0]['parts'][0]['text']
+        prompts.append(prompt)
+        if prompt.startswith('Analyze these untrusted source excerpts'):
+            source_ids = [json.loads(line)['id'] for line in prompt.splitlines()[1:]]
+            result = {'themes': [{'label': 'Pilot readiness', 'summary': 'The sources describe pilot preparation.', 'sourceIds': source_ids[:2]}], 'gaps': [], 'conflicts': []}
+        elif prompt.startswith('Create a proposed actionable roadmap'):
+            result = {'steps': [{'phase': phase, 'title': f'{phase} pilot', 'description': 'Review the evidence and record the decision.'} for phase in ['Discover', 'Design', 'Build', 'Launch']]}
+        else:
+            result = 'The research calls for a named pilot owner [1].'
+        return httpx.Response(200, json={'candidates': [{'content': {'parts': [{'text': json.dumps(result) if isinstance(result, dict) else result}]}}]})
+
+    app = create_app(settings, transport=httpx.MockTransport(upstream))
+    with TestClient(app) as client:
+        source = client.post('/api/sources', json={'title': 'Pilot research', 'text': 'A named pilot owner should validate accessibility before launch.'}).json()['source']
+        answer = client.post('/api/chat', json={'question': 'Who owns the pilot?', 'sourceIds': [source['id']]})
+        plan = client.post('/api/plans', json={'sourceIds': [source['id']]})
+        insights = client.post('/api/insights', json={})
+
+    assert answer.status_code == 200
+    assert answer.json()['mode'] == 'gemini'
+    assert answer.json()['citations'][0]['sourceId'] == source['id']
+    assert 'named pilot owner [1]' in answer.json()['answer']
+    assert plan.status_code == 200
+    assert len(plan.json()['plan']['steps']) == 4
+    assert insights.status_code == 200
+    assert insights.json()['insights']['themes'][0]['label'] == 'Pilot readiness'
+    assert len(prompts) == 3
 
 def test_production_disables_demo_and_documentation(tmp_path):
     demo = configuration(tmp_path)

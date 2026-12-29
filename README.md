@@ -59,7 +59,7 @@ You need Node.js 24 and Python 3.12.
    backend/.venv/Scripts/python -m pip install -r backend/requirements-lock.txt
    ```
 
-2. Copy `.env.example` to `.env.local` and `backend/.env.example` to `backend/.env`. Configure Supabase, Gemini, and Miro in `backend/.env`; keep provider secrets out of frontend configuration.
+2. Put provider settings in the repo-root `.env` or `backend/.env`; backend settings override matching root values. For authenticated live mode, configure Supabase and Gemini. For a local demo with Gemini answers and plans, only `GEMINI_API_KEY` is required. Gemini receives retrieved source excerpts and prompts; local demo storage stays on this computer.
 
 3. For a new Supabase project, apply `supabase/schema.sql` and `supabase/collaboration.sql`. Set the authorized Miro user and board allowlists in `backend/.env`.
 
