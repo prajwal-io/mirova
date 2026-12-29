@@ -73,14 +73,14 @@ You need Node.js 24 and Python 3.12.
 
 ## Production deployment (Vercel)
 
-Deploy this repository as two Vercel projects: the frontend uses the repository root; the FastAPI project uses `backend/` as its root directory. The backend entrypoint and runtime dependencies are configured in `backend/pyproject.toml`, `backend/requirements.txt`, and `backend/.python-version`.
+The root `vercel.json` deploys the Next.js frontend and FastAPI backend together as Vercel Services. It sends `/api/*` to FastAPI and all other paths to Next.js. Vercel Services are currently in beta. The backend service uses the Python entrypoint in `backend/index.py` and dependencies from `backend/pyproject.toml`.
 
-1. Deploy the backend project first and copy its stable HTTPS deployment URL.
-2. Add these server-only variables to the backend Vercel project for Production and Preview: `APP_MODE=live`, `APP_ENV=production`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GEMINI_API_KEY`, `MIRO_ACCESS_TOKEN`, `MIRO_ALLOWED_USER_IDS`, `MIRO_ALLOWED_BOARD_IDS`, and `ALLOWED_ORIGINS`. Set `ALLOWED_ORIGINS` to the exact frontend HTTPS origin(s). Do not add provider secrets to the frontend project.
-3. Set frontend project variable `BACKEND_URL` to the deployed backend HTTPS URL, then redeploy the frontend. The Next.js rewrite proxies `/api/*` to FastAPI.
-4. In the Vercel Firewall, configure an IP-based rate-limit rule for `/api/*` (at least 600 requests per IP per minute). The backend enforces the additional shared per-user limit through Supabase.
-5. In Supabase Auth settings, enable leaked-password protection, configure the frontend production URL and redirect URLs, and configure custom SMTP before enabling public email sign-up.
-6. Verify `/api/health`, sign-in, workspace isolation, Miro read access, and an approved test publication on the deployed HTTPS URL before inviting users.
+1. Import `prajwal-io/mirova` into Vercel with the repository root as the project root. Keep the Services configuration in `vercel.json`.
+2. Add these server-side project variables for Production and Preview: `APP_MODE=live`, `APP_ENV=production`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `GEMINI_API_KEY`, and `ALLOWED_ORIGINS`. Set `ALLOWED_ORIGINS` to the exact HTTPS origins used by the site. Never name the Gemini key with a `NEXT_PUBLIC_` prefix.
+3. Apply `supabase/schema.sql` and `supabase/collaboration.sql` to your Supabase project, then set the production site URL and redirect URLs in Supabase Auth.
+4. Add `MIRO_ACCESS_TOKEN`, `MIRO_ALLOWED_USER_IDS`, and `MIRO_ALLOWED_BOARD_IDS` only when enabling Miro. Keep these values server-side.
+5. Deploy a Preview first. Check `/api/health`, then sign in, import a source, ask a question, confirm a cited Gemini answer, and generate a roadmap. The health response only checks that the Gemini key is configured; the chat test confirms Gemini can answer.
+6. After Preview works, deploy the Production branch and repeat the AI check on the production domain. Configure the Vercel Firewall rate limit for `/api/*`; the backend also enforces per-user limits through Supabase.
 
 The backend stores publication recovery journals in the user's Supabase workspace record with compare-and-swap writes, so concurrent Vercel instances cannot blindly publish the same plan twice. Uncertain Miro write outcomes remain blocked for manual reconciliation.
 
