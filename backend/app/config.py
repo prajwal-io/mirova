@@ -20,7 +20,7 @@ class Settings:
     miro_token: str = field(default_factory=lambda: os.getenv('MIRO_ACCESS_TOKEN', ''))
     miro_users: set[str] = field(default_factory=lambda: set(filter(None, os.getenv('MIRO_ALLOWED_USER_IDS', '').split(','))))
     miro_boards: set[str] = field(default_factory=lambda: set(filter(None, os.getenv('MIRO_ALLOWED_BOARD_IDS', '').split(','))))
-    origins: set[str] = field(default_factory=lambda: set(filter(None, (o.strip() for o in os.getenv('ALLOWED_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001').split(',')))))
+    origins: set[str] = field(default_factory=lambda: set(filter(None, (o.strip() for o in os.getenv('ALLOWED_ORIGINS', 'http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001').split(',')))) | ({f"https://{os.environ['VERCEL_URL']}"} if os.getenv('VERCEL_URL') else set()))
     data_dir: Path = field(default_factory=lambda: Path(os.getenv('DEMO_DATA_DIR', '.data')).resolve() if Path(os.getenv('DEMO_DATA_DIR', '.data')).is_absolute() else ROOT / os.getenv('DEMO_DATA_DIR', '.data'))
 
     @property

@@ -21,6 +21,11 @@ def configuration(tmp_path, live=False):
         supabase_url='https://project.supabase.co', supabase_key='sb_publishable_test', gemini_key='test-gemini-secret' if live else '',
         miro_token='test-miro-secret', miro_users={'user'}, miro_boards={'test-board'})
 
+def test_vercel_deployment_origin_is_allowed(monkeypatch):
+    monkeypatch.setenv('VERCEL_URL', 'mirova-preview.vercel.app')
+    monkeypatch.setenv('ALLOWED_ORIGINS', 'https://mirova.example')
+    assert Settings().origins == {'https://mirova.example', 'https://mirova-preview.vercel.app'}
+
 @pytest.fixture
 def client(tmp_path):
     with TestClient(create_app(configuration(tmp_path))) as client:
